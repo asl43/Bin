@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bingo Automático</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .bingo-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .bingo-header {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .header-cell {
+            background: #ff6b6b;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .bingo-cell {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .bingo-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+
+        .bingo-cell.marked {
+            background: #4ecdc4;
+            color: white;
+            animation: markAnimation 0.5s ease;
+        }
+
+        .bingo-cell.free {
+            background: #ffd93d;
+            color: #333;
+        }
+
+        @keyframes markAnimation {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(180deg); }
+            100% { transform: scale(1) rotate(360deg); }
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            height: fit-content;
+        }
+
+        .current-ball {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .ball-display {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffd93d, #ff6b6b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin: 0 auto 15px;
+            animation: bounce 1s infinite;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .ball-letter {
+            font-size: 1rem;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .start-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+            color: white;
+        }
+
+        .stop-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #ffd93d, #ff9f43);
+            color: #333;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .called-numbers {
+            margin-top: 20px;
+        }
+
+        .called-numbers h3 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .numbers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+            gap: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .called-number {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .winner-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px) scale(0.8); }
+            to { transform: translateY(0) scale(1); }
+        }
+
+        .winner-content h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            animation: celebration 1s infinite;
+        }
+
+        @keyframes celebration {
+            0%, 100% { transform: rotate(-5deg) scale(1); }
+            50% { transform: rotate(5deg) scale(1.1); }
+        }
+
+        .speed-control {
+            margin-bottom: 20px;
+        }
+
+        .speed-control label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .speed-slider {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .status-info {
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .bingo-cell {
+                width: 45px;
+                height: 45px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="share-info" style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+            <p><strong>📱 Para Compartilhar:</strong></p>
+            <p>1. Salve este arquivo HTML em seu computador</p>
+            <p>2. Use Chromecast, AirPlay ou Screen Mirroring para TV</p>
+            <p>3. Compartilhe o arquivo por WhatsApp/Email para outros dispositivos</p>
+        </div>
+        <h1>🎱 BINGO AUTOMÁTICO 🎱</h1>
+        
+        <div class="game-area">
+            <div class="bingo-card">
+                <div class="bingo-header">
+                    <div class="header-cell">B</div>
+                    <div class="header-cell">I</div>
+                    <div class="header-cell">N</div>
+                    <div class="header-cell">G</div>
+                    <div class="header-cell">O</div>
+                </div>
+                <div class="bingo-grid" id="bingoGrid"></div>
+            </div>
+            
+            <div class="control-panel">
+                <div class="current-ball">
+                    <div class="ball-letter" id="ballLetter">-</div>
+                    <div class="ball-display" id="ballDisplay">-</div>
+                </div>
+                
+                <div class="speed-control">
+                    <label for="speedSlider">Velocidade do Sorteio:</label>
+                    <input type="range" id="speedSlider" class="speed-slider" min="500" max="3000" value="2000">
+                    <div class="status-info" id="speedInfo">Velocidade: Média</div>
+                </div>
+                
+                <div class="controls">
+                    <button class="start-btn" id="startBtn">Iniciar Sorteio</button>
+                    <button class="stop-btn" id="stopBtn" style="display: none;">Pausar Sorteio</button>
+                    <button class="reset-btn" id="resetBtn">Nova Cartela</button>
+                </div>
+                
+                <div class="called-numbers">
+                    <h3>Números Sorteados</h3>
+                    <div class="numbers-grid" id="calledNumbers"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class BingoGame {
+            constructor() {
+                this.bingoCard = [];
+                this.calledNumbers = [];
+                this.isRunning = false;
+                this.interval = null;
+                this.availableNumbers = [];
+                this.currentBall = null;
+                
+                this.initializeGame();
+                this.setupEventListeners();
+            }
+            
+            initializeGame() {
+                this.generateBingoCard();
+                this.generateAvailableNumbers();
+                this.renderBingoCard();
+            }
+            
+            generateBingoCard() {
+                const ranges = {
+                    B: [1, 15],
+                    I: [16, 30],
+                    N: [31, 45],
+                    G: [46, 60],
+                    O: [61, 75]
+                };
+                
+                this.bingoCard = [];
+                
+                for (let col = 0; col < 5; col++) {
+                    const column = [];
+                    const letter = ['B', 'I', 'N', 'G', 'O'][col];
+                    const [min, max] = ranges[letter];
+                    const usedNumbers = new Set();
+                    
+                    for (let row = 0; row < 5; row++) {
+                        if (col === 2 && row === 2) {
+                            column.push({ number: 'FREE', marked: true, isFree: true });
+                        } else {
+                            let number;
+                            do {
+                                number = Math.floor(Math.random() * (max - min + 1)) + min;
+                            } while (usedNumbers.has(number));
+                            
+                            usedNumbers.add(number);
+                            column.push({ number: number, marked: false, isFree: false });
+                        }
+                    }
+                    this.bingoCard.push(column);
+                }
+            }
+            
+            generateAvailableNumbers() {
+                this.availableNumbers = [];
+                const letters = ['B', 'I', 'N', 'G', 'O'];
+                const ranges = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]];
+                
+                for (let i = 0; i < 5; i++) {
+                    const letter = letters[i];
+                    const [min, max] = ranges[i];
+                    
+                    for (let num = min; num <= max; num++) {
+                        this.availableNumbers.push({ letter: letter, number: num });
+                    }
+                }
+            }
+            
+            renderBingoCard() {
+                const grid = document.getElementById('bingoGrid');
+                grid.innerHTML = '';
+                
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        const cell = document.createElement('button');
+                        const cellData = this.bingoCard[col][row];
+                        
+                        cell.className = 'bingo-cell';
+                        cell.textContent = cellData.number;
+                        
+                        if (cellData.marked) {
+                            cell.classList.add(cellData.isFree ? 'free' : 'marked');
+                        }
+                        
+                        if (!cellData.isFree) {
+                            cell.addEventListener('click', () => this.toggleCell(col, row));
+                        }
+                        
+                        grid.appendChild(cell);
+                    }
+                }
+            }
+            
+            toggleCell(col, row) {
+                if (!this.bingoCard[col][row].isFree) {
+                    this.bingoCard[col][row].marked = !this.bingoCard[col][row].marked;
+                    this.renderBingoCard();
+                    this.checkWinner();
+                }
+            }
+            
+            startGame() {
+                if (this.availableNumbers.length === 0) {
+                    alert('Todos os números já foram sorteados!');
+                    return;
+                }
+                
+                this.isRunning = true;
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'block';
+                
+                const speed = parseInt(document.getElementById('speedSlider').value);
+                
+                this.interval = setInterval(() => {
+                    this.drawNumber();
+                }, speed);
+            }
+            
+            stopGame() {
+                this.isRunning = false;
+                clearInterval(this.interval);
+                document.getElementById('startBtn').style.display = 'block';
+                document.getElementById('stopBtn').style.display = 'none';
+            }
+            
+            drawNumber() {
+                if (this.availableNumbers.length === 0) {
+                    this.stopGame();
+                    return;
+                }
+                
+                const randomIndex = Math.floor(Math.random() * this.availableNumbers.length);
+                const drawnBall = this.availableNumbers.splice(randomIndex, 1)[0];
+                
+                this.currentBall = drawnBall;
+                this.calledNumbers.push(drawnBall);
+                
+                this.updateBallDisplay(drawnBall);
+                this.updateCalledNumbers();
+                this.autoMarkNumber(drawnBall);
+            }
+            
+            updateBallDisplay(ball) {
+                document.getElementById('ballLetter').textContent = ball.letter;
+                document.getElementById('ballDisplay').textContent = ball.number;
+            }
+            
+            updateCalledNumbers() {
+                const container = document.getElementById('calledNumbers');
+                container.innerHTML = '';
+                
+                this.calledNumbers.forEach(ball => {
+                    const numberDiv = document.createElement('div');
+                    numberDiv.className = 'called-number';
+                    numberDiv.textContent = `${ball.letter}${ball.number}`;
+                    container.appendChild(numberDiv);
+                });
+            }
+            
+            autoMarkNumber(ball) {
+                const columnIndex = ['B', 'I', 'N', 'G', 'O'].indexOf(ball.letter);
+                
+                for (let row = 0; row < 5; row++) {
+                    const cellData = this.bingoCard[columnIndex][row];
+                    if (cellData.number === ball.number && !cellData.marked && !cellData.isFree) {
+                        cellData.marked = true;
+                        this.renderBingoCard();
+                        
+                        setTimeout(() => {
+                            this.checkWinner();
+                        }, 600);
+                        break;
+                    }
+                }
+            }
+            
+            checkWinner() {
+                // Verificar linhas horizontais
+                for (let row = 0; row < 5; row++) {
+                    let isWinner = true;
+                    for (let col = 0; col < 5; col++) {
+                        if (!this.bingoCard[col][row].marked) {
+                            isWinner = false;
+                            break;
+                        }
+                    }
+                    if (isWinner) {
+                        this.showWinner('Linha Horizontal!');
+                        return;
+                    }
+                }
+                
+                // Verificar colunas verticais
+                for (let col = 0; col < 5; col++) {
+                    let isWinner = true;
+                    for (let row = 0; row < 5; row++) {
+                        if (!this.bingoCard[col][row].marked) {
+                            isWinner = false;
+                            break;
+                        }
+                    }
+                    if (isWinner) {
+                        this.showWinner('Coluna Vertical!');
+                        return;
+                    }
+                }
+                
+                // Verificar diagonal principal
+                let isWinner = true;
+                for (let i = 0; i < 5; i++) {
+                    if (!this.bingoCard[i][i].marked) {
+                        isWinner = false;
+                        break;
+                    }
+                }
+                if (isWinner) {
+                    this.showWinner('Diagonal Principal!');
+                    return;
+                }
+                
+                // Verificar diagonal secundária
+                isWinner = true;
+                for (let i = 0; i < 5; i++) {
+                    if (!this.bingoCard[i][4 - i].marked) {
+                        isWinner = false;
+                        break;
+                    }
+                }
+                if (isWinner) {
+                    this.showWinner('Diagonal Secundária!');
+                    return;
+                }
+            }
+            
+            showWinner(type) {
+                this.stopGame();
+                
+                const modal = document.createElement('div');
+                modal.className = 'winner-modal';
+                modal.innerHTML = `
+                    <div class="winner-content">
+                        <h2>🎉 BINGO! 🎉</h2>
+                        <p>${type}</p>
+                        <button onclick="this.parentElement.parentElement.remove()" 
+                                style="margin-top: 20px; padding: 10px 20px; 
+                                       background: #4ecdc4; color: white; 
+                                       border: none; border-radius: 10px; 
+                                       font-size: 1rem; cursor: pointer;">
+                            Fechar
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(modal);
+            }
+            
+            resetGame() {
+                this.stopGame();
+                this.calledNumbers = [];
+                this.currentBall = null;
+                
+                document.getElementById('ballLetter').textContent = '-';
+                document.getElementById('ballDisplay').textContent = '-';
+                document.getElementById('calledNumbers').innerHTML = '';
+                
+                this.generateBingoCard();
+                this.generateAvailableNumbers();
+                this.renderBingoCard();
+            }
+            
+            setupEventListeners() {
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stopGame());
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetGame());
+                
+                const speedSlider = document.getElementById('speedSlider');
+                const speedInfo = document.getElementById('speedInfo');
+                
+                speedSlider.addEventListener('input', (e) => {
+                    const value = parseInt(e.target.value);
+                    let speedText;
+                    
+                    if (value <= 1000) speedText = 'Rápida';
+                    else if (value <= 2000) speedText = 'Média';
+                    else speedText = 'Lenta';
+                    
+                    speedInfo.textContent = `Velocidade: ${speedText}`;
+                    
+                    if (this.isRunning) {
+                        this.stopGame();
+                        setTimeout(() => this.startGame(), 100);
+                    }
+                });
+            }
+        }
+        
+        // Inicializar o jogo quando a página carregar
+        document.addEventListener('DOMContentLoaded', () => {
+            new BingoGame();
+        });
+    </script>
+</body>
+</html>
